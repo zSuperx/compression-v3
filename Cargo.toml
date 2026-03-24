@@ -1,0 +1,14 @@
+[package]
+name = "compression-v3"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.102"
+env_logger = "0.11.10"
+log = "0.4.29"
+rayon = "1.11.0"
+rdst = "0.20.14"
+strum = { version = "0.28.0", features = ["derive"] }
+suffix_array = "0.5.0"
+var-io = { version = "0.1.0", git = "https://github.com/zSuperx/var-io"}
