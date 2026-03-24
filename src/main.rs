@@ -3,7 +3,10 @@ mod args;
 mod codec;
 mod utils;
 
-use std::io::{Read, Write};
+use std::{
+    io::{Read, Write},
+    sync::RwLock,
+};
 
 use anyhow::anyhow;
 use codec::*;
@@ -24,7 +27,14 @@ fn main2() -> anyhow::Result<()> {
     let opts = args::parse(&mut std::env::args().peekable());
 
     env_logger::Builder::from_default_env()
-        .format(|buf, record| writeln!(buf, "{}", record.args()))
+        .format(|buf, record| {
+            let prefix = CURRENT_CODEC
+                .read()
+                .unwrap()
+                .map(|c| format!("[{c:?}]"))
+                .unwrap_or("".into());
+            writeln!(buf, "{prefix}\t{}", record.args())
+        })
         .filter_level(if opts.verbose {
             log::LevelFilter::Info
         } else {
@@ -40,6 +50,9 @@ fn main2() -> anyhow::Result<()> {
     Ok(())
 }
 
+// cursed
+static CURRENT_CODEC: RwLock<Option<Codec>> = RwLock::new(None);
+
 fn compress(opts: Opts) -> anyhow::Result<()> {
     let input_contents = std::fs::read(opts.input_file)?;
     let mut to_write = vec![0x69u8, 0x67u8]; // Magic numbers
@@ -47,10 +60,11 @@ fn compress(opts: Opts) -> anyhow::Result<()> {
     let mut output_contents = input_contents;
     let mut time = std::time::Instant::now();
     for codec in opts.codec_order {
+        *CURRENT_CODEC.write().unwrap() = Some(codec);
         header.write_var_int(codec as usize)?;
-        log::info!("[{codec:?}]\tEncoding started");
+        log::info!("Encoding started");
         output_contents = codec.functions().0(output_contents.as_slice());
-        perf(&mut time, format!("[{codec:?}]\tEncoding finished").as_str());
+        perf(&mut time, format!("Encoding finished").as_str());
     }
     header.push(0x0); // Null-terminated to signify where the header ends and data begins
     to_write.append(&mut header);
@@ -86,10 +100,11 @@ fn decompress(opts: Opts) -> anyhow::Result<()> {
     let mut tmp = vec![];
     let mut time = std::time::Instant::now();
     for codec in codec_order {
-        log::info!("[{codec:?}]\tDecoding started");
+        *CURRENT_CODEC.write().unwrap() = Some(codec);
+        log::info!("Decoding started");
         tmp = codec.functions().1(output_contents);
         output_contents = tmp.as_slice();
-        perf(&mut time, format!("[{codec:?}]\tDecoding finished").as_str());
+        perf(&mut time, format!("Decoding finished").as_str());
     }
 
     std::fs::write(opts.output_file, output_contents)?;

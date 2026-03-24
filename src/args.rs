@@ -62,15 +62,17 @@ pub fn parse<T: Iterator<Item = String>>(args: &mut Peekable<T>) -> Opts {
             }
         }
     }
-    let compress = compress_opt
-        .unwrap_or_else(|| usage_and_die("Missing -c or -d. Am I compressing or decompressing?"));
+    let compress = compress_opt.unwrap_or(true);
     let input_file = input_file_opt.unwrap_or_else(|| usage_and_die("Missing input file path"));
     let output_file = output_file_opt.unwrap_or_else(|| {
         let mut out = input_file.clone();
-        if compress_opt.is_some_and(|c| c) {
+        if compress {
+            if input_file.ends_with(".pkz") {
+                usage_and_die("When compressing a file that already has a .pkz suffix, please specify the output path with -c");
+            }
             out.push_str(".pkz");
         } else {
-            out = out.strip_suffix(".pkz").unwrap_or_else(|| usage_and_die("When decompressing a file that doesn't end in .pkz, please specify the output path with -o")).into();
+            out = out.strip_suffix(".pkz").unwrap_or_else(|| usage_and_die("When decompressing a file that doesn't end in .pkz, please specify the output path with -d")).into();
         }
         out
     });
@@ -95,7 +97,8 @@ fn usage_and_die(msg: &str) -> ! {
 Usage: {} <INPUT_FILE> [OPTIONS]
 
 OPTIONS:
-    -c, --compress OUTPUT_FILE          Compress the input file. Defaults to "<INPUT_FILE>.pkz"
+    -c, --compress OUTPUT_FILE          Compress the input file. Defaults to "<INPUT_FILE>.pkz".
+                                        -c is assumed unless -d is supplied.
 
     -d, --decompress OUTPUT_FILE        Decompress the input file. Defaults to stripping the
                                         ".pkz" suffix from <INPUT_FILE>
@@ -110,7 +113,8 @@ OPTIONS:
                                             mtf  - Move to front encoding
                                             huff - Huffman coding
 
-                                        Defaults to [pbwt,mtf,rle,huff]"#, std::env::args().next().unwrap()
+                                        Defaults to [pbwt,mtf,rle,huff]"#,
+        std::env::args().next().unwrap()
     );
     std::process::exit(1);
 }
