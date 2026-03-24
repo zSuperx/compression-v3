@@ -92,7 +92,7 @@ fn usage_and_die(msg: &str) -> ! {
     eprintln!(
         r#"{msg}
 
-Usage: smolify <INPUT_FILE> [OPTIONS]
+Usage: {} <INPUT_FILE> [OPTIONS]
 
 OPTIONS:
     -c, --compress OUTPUT_FILE          Compress the input file. Defaults to "<INPUT_FILE>.pkz"
@@ -110,7 +110,7 @@ OPTIONS:
                                             mtf  - Move to front encoding
                                             huff - Huffman coding
 
-                                        Defaults to [pbwt,mtf,rle,huff]"#
+                                        Defaults to [pbwt,mtf,rle,huff]"#, std::env::args().next().unwrap()
     );
     std::process::exit(1);
 }
